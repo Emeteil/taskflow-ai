@@ -1,0 +1,6 @@
+.env
+taskflow-ai.odt
+.venv/
+data/
+__pycache__/
+.ruff_cache/

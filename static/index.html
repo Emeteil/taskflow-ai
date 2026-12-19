@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task Flow AI</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/core.js" defer></script>
+    <script src="/static/voice.js" defer></script>
+    <script src="/static/markdown-it.min.js" defer></script>
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <section id="login" class="login" hidden>
+      <form id="login-form" autocomplete="off" class="login-box">
+        <div class="brand"><span class="logo">TF</span> Task Flow AI</div>
+        <h1>Вход в проект</h1>
+        <label
+          >Логин<input name="username" autocomplete="off" required
+        /></label>
+        <label
+          >Пароль<input
+            name="password"
+            type="password"
+            autocomplete="off"
+            required
+        /></label>
+        <button class="primary" type="submit">Войти</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </section>
+    <section id="intro" class="intro" aria-labelledby="intro-title" hidden>
+      <canvas id="core-canvas" aria-hidden="true"></canvas>
+      <div class="intro-copy">
+        <p class="intro-kicker">Рабочее пространство</p>
+        <h1 id="intro-title">Task Flow AI</h1>
+        <p>Планирование задач и работа с агентом проекта</p>
+        <button id="open-board" class="primary" type="button">
+          Открыть доску
+        </button>
+      </div>
+    </section>
+    <div id="shell" hidden>
+      <header class="topbar">
+        <div class="brand"><span class="logo">TF</span> Task Flow AI</div>
+        <span class="divider"></span
+        ><button id="project-name" data-record="project">
+          Контекст проекта
+        </button>
+        <div class="top-actions">
+          <span id="connection" class="connection">Подключение</span
+          ><button id="logout">Выйти</button>
+        </div>
+      </header>
+      <div class="workspace">
+        <aside class="sidebar">
+          <div class="side-label">ПРОЕКТ</div>
+          <nav id="navigation">
+            <button data-view="board" class="selected">
+              ▦ <span>Доска</span>
+            </button>
+            <button data-view="gantt">▥ <span>Диаграмма Ганта</span></button>
+            <button data-view="people">♙ <span>Люди и команды</span></button>
+            <button data-view="files">▤ <span>Файлы</span></button>
+          </nav>
+        </aside>
+        <main>
+          <section id="board-view" class="view">
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">Рабочее пространство</div>
+                <h1>Канбан-доска</h1>
+              </div>
+              <button id="new-task" class="primary">+ Задача</button>
+            </div>
+            <div class="toolbar">
+              <input
+                id="search"
+                placeholder="Поиск задач"
+                aria-label="Поиск задач"
+              /><select id="assignee-filter" aria-label="Исполнитель">
+                <option value="">Все исполнители</option>
+              </select>
+            </div>
+            <div id="board" class="board"></div>
+          </section>
+          <section id="gantt-view" class="view" hidden>
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">Планирование</div>
+                <h1>Диаграмма Ганта</h1>
+              </div>
+            </div>
+            <div id="gantt" class="panel"></div>
+          </section>
+          <section id="people-view" class="view" hidden>
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">Ресурсы</div>
+                <h1>Люди и команды</h1>
+              </div>
+              <div class="actions">
+                <button id="new-team">+ Команда</button
+                ><button id="new-person" class="primary">+ Сотрудник</button>
+              </div>
+            </div>
+            <div id="people" class="panel"></div>
+          </section>
+          <section id="files-view" class="view" hidden>
+            <div class="page-head">
+              <div>
+                <div class="eyebrow">Материалы</div>
+                <h1>Файлы</h1>
+              </div>
+              <button id="upload-button" class="primary">+ Загрузить</button>
+            </div>
+            <div id="files" class="panel"></div>
+          </section>
+        </main>
+        <aside class="chat">
+          <div class="chat-head">
+            <div><strong>Агент проекта</strong><small>OpenRouter</small></div>
+            <span class="agent-mark">AI</span>
+          </div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <form id="chat-form" class="composer">
+            <textarea
+              id="chat-input"
+              rows="3"
+              placeholder="Спросите агента о проекте…"
+            ></textarea>
+            <div class="composer-tools">
+              <label class="check"
+                ><input id="visible" type="checkbox" /> Показ действий</label
+              >
+              <div class="actions">
+                <button
+                  id="mic"
+                  type="button"
+                  aria-pressed="false"
+                  title="Начать диктовку"
+                  aria-label="Начать диктовку"
+                >
+                  🎙</button
+                ><button class="primary" type="submit">↑</button>
+              </div>
+            </div>
+            <div id="voice-status" class="muted" aria-live="polite"></div>
+          </form>
+        </aside>
+      </div>
+    </div>
+    <input id="file-input" type="file" multiple hidden />
+    <dialog id="editor">
+      <form id="editor-form">
+        <div class="dialog-head">
+          <h2 id="editor-title"></h2>
+          <button id="close-editor" type="button" aria-label="Закрыть">
+            ×
+          </button>
+        </div>
+        <div id="editor-fields"></div>
+        <div class="dialog-actions">
+          <button id="delete-item" class="danger" type="button">Удалить</button
+          ><button class="primary" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="notice" role="status" class="notice" hidden></div>
+  </body>
+</html>
