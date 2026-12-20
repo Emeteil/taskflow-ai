@@ -14,10 +14,19 @@ DATA = ROOT / "data"
 DATA.mkdir(exist_ok=True)
 FILE = DATA / "project.json"
 DEMO = os.getenv("APP_MODE", "demo").lower() == "demo"
+
+
+def empty_project():
+    keys = ("tasks", "teams", "people", "files", "messages")
+    return dict(
+        {key: [] for key in keys},
+        project={"id": "project", "name": "Проект", "context": ""},
+        demo=DEMO,
+    )
+
+
 state = (
-    json.loads(FILE.read_text("utf8"))
-    if FILE.exists()
-    else {key: [] for key in ("tasks", "teams", "people", "files", "messages")}
+    json.loads(FILE.read_text("utf8")) if FILE.exists() else empty_project()
 )
 state["demo"] = DEMO
 state.setdefault("project", {"id": "project", "name": "Проект", "context": ""})

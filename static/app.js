@@ -873,6 +873,7 @@ function connect() {
   socket.onmessage = (event) => {
     const data = JSON.parse(event.data);
     if (data.type === "state") {
+      if (data.op === "reset") return location.reload();
       if (data.visible) appendActionStep(data, actionBase || state);
       actionBase = data.state;
       queue = queue

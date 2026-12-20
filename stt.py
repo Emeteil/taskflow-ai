@@ -16,6 +16,7 @@ from project import DATA
 FULL_MODEL = "vosk-model-ru-0.42"
 SMALL_MODEL = "vosk-model-small-ru-0.22"
 load_lock = Lock()
+loaded_model_name = None
 
 
 def installed(name):
@@ -50,10 +51,12 @@ def download_model():
 
 @lru_cache(maxsize=1)
 def model(name):
+    global loaded_model_name
     from vosk import Model, SetLogLevel
 
     SetLogLevel(-1)
     loaded = Model(os.path.relpath(DATA / name))
+    loaded_model_name = name
     print(
         f"Модель Vosk {name} загружена в память и готова к работе.", flush=True
     )

@@ -1,20 +1,21 @@
 import asyncio
 import os
 import secrets
+from html import escape
 from pathlib import Path
 from threading import Thread
 
 import httpx
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.websockets import WebSocketDisconnect
 
+import stt
 from agent import answer
-from project import DATA, ROOT, change, find, save, state
-
+from project import DATA, ROOT, change, empty_project, find, save, state
 from stt import prepare_model, transcribe
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -48,6 +49,43 @@ async def authorize(request: Request, call_next):
 @app.get("/")
 async def home():
     return FileResponse(ROOT / "static/index.html")
+
+
+@app.api_route("/admin", methods=["GET", "POST"])
+async def admin(request: Request):
+    if os.getenv("APP_MODE", "").lower() != "demo":
+        raise HTTPException(404)
+    if not local(request):
+        raise HTTPException(403)
+    if request.cookies.get("sid") not in sessions:
+        raise HTTPException(401, "Войдите на главной странице")
+    if request.method == "POST":
+        async with lock:
+            state.clear()
+            state.update(empty_project())
+            save()
+            await emit("project", "reset", "project", "Проект очищен")
+        return RedirectResponse("/admin?reset=1", status_code=303)
+
+    vosk = stt.model_name()
+    status = "работает" if stt.loaded_model_name == vosk else "не готово"
+    router = os.getenv("OPENROUTER_MODEL", "openrouter/free")
+    notice = (
+        "<p>Проект очищен.</p>" if request.query_params.get("reset") else ""
+    )
+    return HTMLResponse(f"""<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Админ Task Flow AI</title>
+<h1>Админ Task Flow AI</h1>
+{notice}
+<p>Распознавание речи (STT): {status}</p>
+<p>OpenRouter: {escape(router)}</p>
+<p>Vosk: {escape(vosk)}</p>
+<form method="post" action="/admin"
+ onsubmit="return confirm('Очистить все данные проекта и историю чата?')">
+<button>Очистить проект</button>
+</form>
+<p><a href="/">Вернуться к проекту</a></p>
+</html>""")
 
 
 @app.post("/api/login")
