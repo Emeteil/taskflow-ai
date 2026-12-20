@@ -256,4 +256,4 @@ async def socket(ws: WebSocket):
 
 if __name__ == "__main__":
     Thread(target=prepare_model, daemon=True).start()
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run(app, host=os.getenv("HOST") if os.getenv("HOST") else "127.0.0.1", port=int(os.getenv("PORT")) if os.getenv("PORT") else 8927)
