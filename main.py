@@ -21,7 +21,8 @@ from stt import prepare_model, transcribe
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
     TrustedHostMiddleware,
-    allowed_hosts=["localhost", "127.0.0.1", "testserver"],
+    allowed_hosts=["localhost", "127.0.0.1", "testserver"]
+    + ([os.environ["PUBLIC_HOST"]] if os.getenv("PUBLIC_HOST") else []),
 )
 app.mount("/static", StaticFiles(directory=ROOT / "static"))
 sessions = set()
@@ -32,7 +33,8 @@ lock = asyncio.Lock()
 
 def local(request):
     origin = request.headers.get("origin")
-    return not origin or origin == "http://" + request.headers["host"]
+    scheme = "https" if request.url.scheme in ("https", "wss") else "http"
+    return not origin or origin == f"{scheme}://{request.headers['host']}"
 
 
 @app.middleware("http")
@@ -89,7 +91,7 @@ async def admin(request: Request):
 
 
 @app.post("/api/login")
-async def login(data: dict, response: Response):
+async def login(data: dict, request: Request, response: Response):
     username = os.getenv("ADMIN_USERNAME")
     password = os.getenv("ADMIN_PASSWORD")
     if not username or not password or password == "admin":
@@ -102,7 +104,13 @@ async def login(data: dict, response: Response):
         raise HTTPException(401, "Неверный логин или пароль")
     sid = secrets.token_urlsafe()
     sessions.add(sid)
-    response.set_cookie("sid", sid, httponly=True, samesite="strict")
+    response.set_cookie(
+        "sid",
+        sid,
+        httponly=True,
+        samesite="strict",
+        secure=request.url.scheme == "https",
+    )
     return {"ok": True}
 
 
@@ -256,4 +264,8 @@ async def socket(ws: WebSocket):
 
 if __name__ == "__main__":
     Thread(target=prepare_model, daemon=True).start()
-    uvicorn.run(app, host=os.getenv("HOST") if os.getenv("HOST") else "127.0.0.1", port=int(os.getenv("PORT")) if os.getenv("PORT") else 8927)
+    uvicorn.run(
+        app,
+        host=os.getenv("HOST") if os.getenv("HOST") else "127.0.0.1",
+        port=int(os.getenv("PORT")) if os.getenv("PORT") else 8927,
+    )

@@ -183,7 +183,8 @@ function readMessage(button, text) {
     }
     const line = new SpeechSynthesisUtterance(parts.shift());
     line.lang = "ru-RU";
-    line.rate = 2.3;
+    // line.rate = 2.3;
+    line.rate = 1;
     if (voice) line.voice = voice;
     line.onend = next;
     line.onerror = ({ error }) => {
